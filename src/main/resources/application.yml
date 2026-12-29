@@ -1,0 +1,21 @@
+server:
+  address: 127.0.0.1
+  port: 8090
+
+spring:
+  application:
+    name: precedent
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY}
+      embedding:
+        model: text-embedding-3-small
+    vectorstore:
+      qdrant:
+        host: localhost
+        port: 6334
+        collection-name: precedent-knowledge
+        initialize-schema: true
+
+precedent:
+  knowledge-dir: knowledge
