@@ -3,25 +3,24 @@ doc_id: rb-payment-charge-errors
 type: runbook
 service: payment
 status: draft
-updated_at: "2026-12-27"
+updated_at: "2026-12-30"
 ---
-# Payment service returns errors on charge
+# Payment service rejects the charge
 
-## Symptoms
-Some or all checkouts fail. The failure rate may be partial, with other orders succeeding.
+## Symptoms when payment rejects the charge
+Checkout fails and the browser request returns status 422. Shipping, cart emptying and email do not run.
 
-## How to confirm
-- In Jaeger, open a failed checkout trace. A span from the Payment service is present and marked as an error.
-- In the Payment service logs, look for errors at the same time as the failed request.
+## Confirming that payment rejected the charge
+- The trace has a payment span under checkout's Charge call, and it is marked as an error.
+- The payment error reads "Payment request failed" with a reason, for example "Invalid token".
+- The stack trace points to charge.js in the payment service.
+- Checkout's Charge call shows gRPC status code 2 (Unknown).
 
-## Likely causes
-The request reaches Payment and Payment fails to process the charge. Causes include a defect in the service, a bad recent change or a failing downstream dependency.
+## Likely causes of a rejected charge
+The request reaches payment and fails while being processed, for example because of a rejected token, a defect or a bad recent change.
 
-## Actions
-1. Record the error message and the share of requests failing.
-2. Check for a recent deployment or configuration change to Payment.
+## Actions for a rejected charge
+1. Record the error message and the share of charges failing.
+2. Check for a recent deployment or configuration change to payment.
 3. Roll back the change if the errors started with it.
-4. Escalate to the Payment owner with a failing trace ID.
-
-## Not this problem
-If the trace has no span from the Payment service, follow the runbook for Payment being unreachable.
+4. Escalate to the payment owner with a failing trace ID.

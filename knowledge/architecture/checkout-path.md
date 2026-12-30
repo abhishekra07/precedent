@@ -3,28 +3,23 @@ doc_id: arch-checkout-path
 type: architecture
 service: checkout
 status: draft
-updated_at: "2026-12-27"
+updated_at: "2026-12-30"
 ---
 # Checkout path
 
-## Overview
-A customer places an order in the web store. The frontend sends the order to the checkout service, which coordinates the other services and returns the result.
+## Checkout request flow
+A browser order goes through frontend-proxy to frontend, which calls PlaceOrder on the checkout service over gRPC.
 
-## Services
-- Frontend: web application used by the customer. Calls checkout to place an order.
-- Checkout: orchestrates the order. Written in Go.
-- Payment: charges the customer's card. Written in JavaScript.
-- Cart: holds the items selected by the customer.
-- Product Catalog: provides product details and prices.
-- Currency: converts prices to the customer's currency.
-- Shipping: quotes and ships the order.
-- Email: sends the order confirmation.
+## Checkout order sequence
+1. Checkout reads the cart, fetches product details, converts currency and gets a shipping quote.
+2. Checkout calls Charge on the payment service over gRPC.
+3. Only if the charge succeeds, checkout ships the order, empties the cart and sends the confirmation email.
 
-## Order sequence
-1. Checkout reads the cart.
-2. Checkout fetches product details, converts prices and gets a shipping quote.
-3. Checkout calls Payment to charge the card.
-4. If the charge succeeds, checkout ships the order, empties the cart and sends the confirmation.
+## Checkout services and dependencies
+Checkout depends on cart, product-catalog, currency, shipping, payment and email. An order cannot complete without a successful charge.
 
-## Dependency on Payment
-An order cannot complete without a successful charge. A failure in Payment, or in the connection from Checkout to Payment, appears to the customer as a failed checkout.
+## Reading a healthy checkout trace
+The browser request returns status 200. Under checkout's Charge call there is a payment span with the attribute demo.payment.charged set to true, followed by calls to shipping, cart and email.
+
+## How checkout errors propagate
+An error is wrapped at each layer as it travels upwards. Checkout reports "could not charge the card" and frontend reports "13 INTERNAL: failed to charge card". The innermost message is the one that identifies the cause.
